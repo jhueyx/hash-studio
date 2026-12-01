@@ -30,3 +30,15 @@ textarea[readonly]{color:var(--accent)}
 .hash{grid-template-columns:88px 1fr auto}
 #panel-time .workspace+.workspace{margin-top:0}
 @media(max-width:760px){.tabs{width:100%}.tabs button{flex:1 1 auto;padding:12px 10px}}
+#panel-key .tabs.seg{margin-top:16px}
+#panel-key output,#panel-number output{color:var(--paper);font-family:var(--mono)}
+input[type=range]{margin-top:4px}
+.meter{height:4px;background:var(--border);margin:10px 0 0}
+.meter span{display:block;height:100%;width:var(--w,0%);background:var(--taupe);transition:width .2s}
+.meter[data-level=weak] span{background:#d08770}.meter[data-level=fair] span{background:var(--accent)}
+.meter[data-level=strong] span,.meter[data-level=very-strong] span{background:#9fb88a}
+#kSummary{display:block;min-height:22px}
+#nStatus.bad{color:#d08770}#nStatus{font-size:13px;min-height:22px}
+#kOut .hash code{color:var(--paper);font-size:13px}
+.tabs.seg label{white-space:nowrap}
+@media(max-width:760px){.tabs.seg label{padding:11px 8px;gap:6px}}

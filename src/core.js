@@ -169,5 +169,100 @@ function relative(ms, now = Date.now()) {
   return new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(Math.round(n), u);
 }
 
+
+/* ---------- Keys & passwords ---------- */
+// Uniform integer in [0, n) with rejection sampling (no modulo bias).
+function randInt(n) {
+  if (n < 1 || n > 2 ** 32) throw Error('bad range');
+  const lim = Math.floor(2 ** 32 / n) * n, buf = new Uint32Array(1);
+  for (;;) { crypto.getRandomValues(buf); if (buf[0] < lim) return buf[0] % n; }
+}
+const SETS = { lower: 'abcdefghijklmnopqrstuvwxyz', upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', digits: '0123456789', symbols: '!#$%&*+-=?@^_~' };
+const AMBIGUOUS = /[Il1O0o]/g;
+function passwordPools(o) {
+  return Object.keys(SETS).filter(k => o[k]).map(k => (o.noAmbiguous ? SETS[k].replace(AMBIGUOUS, '') : SETS[k]));
+}
+// One character from every chosen set is guaranteed, then the order is shuffled.
+function genPassword(o) {
+  const pools = passwordPools(o), all = pools.join('');
+  if (!pools.length) throw Error('Choose at least one character type.');
+  if (o.length < pools.length) throw Error(`Length must be at least ${pools.length} to include every chosen type.`);
+  const out = pools.map(p => p[randInt(p.length)]);
+  while (out.length < o.length) out.push(all[randInt(all.length)]);
+  for (let i = out.length - 1; i > 0; i--) { const j = randInt(i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+  return out.join('');
+}
+function genPassphrase(o, words) {
+  const w = Array.from({ length: o.words }, () => words[randInt(words.length)]).map(x => (o.capitalize ? x[0].toUpperCase() + x.slice(1) : x));
+  if (o.number) w[randInt(w.length)] += String(randInt(10));
+  return w.join(o.separator);
+}
+const KEY_ALPHA = { alnum: SETS.lower + SETS.upper + SETS.digits, hex: '0123456789abcdef' };
+function genKey(o) {
+  const bytes = crypto.getRandomValues(new Uint8Array(o.bytes));
+  let body;
+  if (o.format === 'base64url') body = bytesToB64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  else if (o.format === 'hex') body = hexOf(bytes);
+  else { const a = KEY_ALPHA.alnum, n = Math.ceil((o.bytes * 8) / Math.log2(a.length)); body = Array.from({ length: n }, () => a[randInt(a.length)]).join(''); }
+  return (o.prefix || '') + body;
+}
+// Entropy in bits of what the generator produced (not a guess from the output).
+function entropyBits(kind, o, wordCount = 4096) {
+  if (kind === 'password') { const n = passwordPools(o).join('').length; return n ? o.length * Math.log2(n) : 0; }
+  if (kind === 'passphrase') return o.words * Math.log2(wordCount) + (o.number ? Math.log2(10 * o.words) : 0);
+  return o.bytes * 8;
+}
+function strength(bits) {
+  return bits < 50 ? 'Weak' : bits < 72 ? 'Fair' : bits < 100 ? 'Strong' : 'Very strong';
+}
+// Average time to guess at a given rate (default 10 billion guesses per second, a fast offline attack).
+function crackTime(bits, rate = 1e10) {
+  const s = 2 ** (bits - 1) / rate;
+  const units = [[31557600e9, 'billion years'], [31557600e6, 'million years'], [31557600e3, 'thousand years'], [31557600, 'years'], [86400, 'days'], [3600, 'hours'], [60, 'minutes'], [1, 'seconds']];
+  if (s < 1) return 'under a second';
+  if (s > 31557600e12) return 'longer than the age of the universe';
+  for (const [u, name] of units) if (s >= u) { const v = s / u; return `${v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString('en-US')} ${name}`; }
+}
+
+/* ---------- Numbers ---------- */
+const RADIX_PREFIX = { '0x': 16, '0b': 2, '0o': 8 };
+function parseNumber(input, radix = 'auto') {
+  let s = input.trim().replace(/[\s_,']/g, '').toLowerCase();
+  if (!s) throw Error('Enter a number.');
+  let neg = false;
+  if (s[0] === '-') { neg = true; s = s.slice(1); }
+  let r = radix === 'auto' ? 10 : Number(radix), how = radix === 'auto' ? 'decimal' : { 2: 'binary', 8: 'octal', 10: 'decimal', 16: 'hex' }[r];
+  const pre = s.slice(0, 2);
+  if (RADIX_PREFIX[pre]) { if (radix !== 'auto' && RADIX_PREFIX[pre] !== r) throw Error(`The ${pre} prefix doesn't match the chosen base.`); r = RADIX_PREFIX[pre]; s = s.slice(2); how = { 16: 'hex', 2: 'binary', 8: 'octal' }[r] + ` (from ${pre} prefix)`; }
+  else if (radix === 'auto' && /[a-f]/.test(s) && /^[0-9a-f]+$/.test(s)) { r = 16; how = 'hex (contains a–f)'; }
+  const digits = '0123456789abcdef'.slice(0, r);
+  if (!s || [...s].some(c => !digits.includes(c))) throw Error(`Not a valid ${{ 2: 'binary', 8: 'octal', 10: 'decimal', 16: 'hex' }[r]} number.`);
+  let v = 0n; const R = BigInt(r);
+  for (const c of s) v = v * R + BigInt(digits.indexOf(c));
+  return { value: neg ? -v : v, how };
+}
+const group = (s, n, sep) => s.replace(new RegExp(`\\B(?=(.{${n}})+$)`, 'g'), sep);
+function numberViews(v) {
+  const neg = v < 0n, a = neg ? -v : v, sign = neg ? '-' : '';
+  const bits = a === 0n ? 1 : a.toString(2).length;
+  const out = {
+    decimal: sign + group(a.toString(10), 3, ','),
+    hex: sign + '0x' + group(a.toString(16), 4, ' '),
+    binary: sign + '0b' + group(a.toString(2), 4, ' '),
+    octal: sign + '0o' + a.toString(8),
+    bits: `${bits} bit${bits > 1 ? 's' : ''} (${Math.ceil(bits / 8)} byte${Math.ceil(bits / 8) > 1 ? 's' : ''})`,
+  };
+  if (neg) for (const w of [8, 16, 32, 64]) if (a <= 1n << BigInt(w - 1)) { out.twos = `${w}-bit two's complement: 0x${((1n << BigInt(w)) - a).toString(16)}`; break; }
+  return out;
+}
+function formatBytes(v) {
+  if (v < 0n) return null;
+  const n = Number(v);
+  if (n < 1000) return `${n} bytes`;
+  const si = ['KB', 'MB', 'GB', 'TB', 'PB', 'EB'], bi = ['KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB'];
+  const f = (base, names) => { let x = n, i = -1; while (x >= base && i < names.length - 1) { x /= base; i++; } return `${x < 10 ? x.toFixed(2) : x < 100 ? x.toFixed(1) : Math.round(x)} ${names[i]}`; };
+  return `${f(1000, si)} · ${f(1024, bi)}`;
+}
+
 // --- node export ---
-if (typeof module !== 'undefined') module.exports = { MD5, uuidV4, uuidV7, formatUuid, hexOf, v7state, CODECS, b64ToBytes, decodeJwt, parseTime, fmtDuration, relative, decodeEntities };
+if (typeof module !== 'undefined') module.exports = { MD5, uuidV4, uuidV7, formatUuid, hexOf, v7state, CODECS, b64ToBytes, decodeJwt, parseTime, fmtDuration, relative, decodeEntities, randInt, genPassword, genPassphrase, genKey, entropyBits, strength, crackTime, parseNumber, numberViews, formatBytes, passwordPools };

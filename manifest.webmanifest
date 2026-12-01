@@ -1,7 +1,7 @@
 {
   "name": "Hash Studio | HueyVentures",
   "short_name": "Hash",
-  "description": "UUIDs, checksums, encoding, JWT and timestamps. Runs offline in your browser.",
+  "description": "UUIDs, passwords, checksums, encoding, JWT, timestamps and numbers. Runs offline in your browser.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

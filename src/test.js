@@ -47,3 +47,30 @@ assert.equal(fmtDuration(90061001),'1d 1h 1m 1.001s');assert.equal(fmtDuration(-
 assert.equal(relative(Date.now()-2*864e5),'2 days ago');assert.equal(relative(Date.now()+3*36e5+1000),'in 3 hours');
 console.log('encode/jwt/time tests passed');
 }
+
+/* ---- keys / numbers ---- */
+{
+const m=require('./core.js');const {randInt,genPassword,genPassphrase,genKey,entropyBits,strength,crackTime,parseNumber,numberViews,formatBytes}=m;
+// randInt is uniform: chi-square over 6 buckets
+const n=60000,c=[0,0,0,0,0,0];for(let i=0;i<n;i++)c[randInt(6)]++;const chi=c.reduce((s,x)=>s+(x-n/6)**2/(n/6),0);assert(chi<25,'randInt uniform, chi='+chi);
+for(let i=0;i<2000;i++){const p=genPassword({length:12,lower:true,upper:true,digits:true,symbols:true});assert.equal(p.length,12);assert(/[a-z]/.test(p)&&/[A-Z]/.test(p)&&/\d/.test(p)&&/[!#$%&*+\-=?@^_~]/.test(p),'every set: '+p);}
+for(let i=0;i<500;i++)assert(!/[Il1O0o]/.test(genPassword({length:40,lower:true,upper:true,digits:true,noAmbiguous:true})));
+assert.throws(()=>genPassword({length:12}),/at least one/);assert.throws(()=>genPassword({length:2,lower:true,upper:true,digits:true}),/at least 3/);
+const words=require('fs').readFileSync(__dirname+'/words.txt','utf8').split(' ');assert.equal(words.length,4096);assert.equal(new Set(words).size,4096);assert(words.every(w=>/^[a-z]{3,8}$/.test(w)));
+const pp=genPassphrase({words:5,separator:'-',capitalize:true,number:true},words);assert.equal(pp.split('-').length,5);assert(/\d/.test(pp));assert(pp.split('-').every(w=>/^[A-Z]/.test(w)));
+assert(/^sk_[0-9a-f]{64}$/.test(genKey({bytes:32,format:'hex',prefix:'sk_'})));
+assert(/^[A-Za-z0-9_-]{43}$/.test(genKey({bytes:32,format:'base64url'})));
+assert(/^[A-Za-z0-9]{43}$/.test(genKey({bytes:32,format:'alnum'})));
+assert.equal(entropyBits('passphrase',{words:6}),72);assert.equal(Math.round(entropyBits('password',{length:16,lower:true,upper:true,digits:true})),95);assert.equal(entropyBits('key',{bytes:32}),256);
+assert.equal(strength(40),'Weak');assert.equal(strength(72),'Strong');assert.equal(crackTime(10),'under a second');assert(/billion years|universe/.test(crackTime(128)));
+const P=(s,r)=>parseNumber(s,r);
+assert.equal(P('255').value,255n);assert.equal(P('0xff').value,255n);assert.equal(P('ff').value,255n);assert.equal(P('0b1111_1111').value,255n);assert.equal(P('0o377').value,255n);
+assert.equal(P('11','2').value,3n);assert.equal(P('-42').value,-42n);assert.equal(P('1,000,000').value,1000000n);
+assert.equal(P('123456789012345678901234567890').value,123456789012345678901234567890n);
+assert.throws(()=>P('0xfg'),/hex/);assert.throws(()=>P('102','2'),/binary/);assert.throws(()=>P('0xff','2'),/prefix/);
+const v=numberViews(255n);assert.equal(v.decimal,'255');assert.equal(v.hex,'0xff');assert.equal(v.binary,'0b1111 1111');assert.equal(v.octal,'0o377');assert.equal(v.bits,'8 bits (1 byte)');
+assert.equal(numberViews(65535n).hex,'0xffff');assert.equal(numberViews(1234567n).decimal,'1,234,567');assert.equal(numberViews(0x12345n).hex,'0x1 2345');
+assert.equal(numberViews(-1n).twos,"8-bit two's complement: 0xff");assert.equal(numberViews(-129n).twos,"16-bit two's complement: 0xff7f");
+assert.equal(formatBytes(500n),'500 bytes');assert.equal(formatBytes(1500000n),'1.50 MB · 1.43 MiB');assert.equal(formatBytes(1073741824n),'1.07 GB · 1.00 GiB');
+console.log('keys/numbers tests passed');
+}

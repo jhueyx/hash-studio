@@ -1,5 +1,5 @@
 // Hash Studio offline cache. Bump VERSION when files other than index.html change.
-const VERSION = 'hash-v1';
+const VERSION = 'hash-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

@@ -1,13 +1,15 @@
 <nav><a class="_wordmark_h62l2_17" href="https://www.hueyventures.org/"><img class="_logo_h62l2_29" src="__LOGO__" alt="">HueyVentures</a><small>Utility / Hash Studio</small></nav>
 <main>
-<div class="hero"><div class="eyebrow">HUEYVENTURES / UTILITIES</div><h1>Hash Studio</h1><p>Generate UUIDs, checksum files, encode and decode text, read JWTs and convert timestamps. Everything runs in your browser; nothing is uploaded.</p></div>
+<div class="hero"><div class="eyebrow">HUEYVENTURES / UTILITIES</div><h1>Hash Studio</h1><p>Generate UUIDs and passwords, checksum files, encode and decode text, read JWTs, and convert timestamps and numbers. Everything runs in your browser; nothing is uploaded.</p></div>
 
 <div class="tabs" role="tablist" aria-label="Tools">
   <button role="tab" id="tab-uuid" aria-controls="panel-uuid" aria-selected="true">UUID generator</button>
+  <button role="tab" id="tab-key" aria-controls="panel-key" aria-selected="false" tabindex="-1">Keys</button>
   <button role="tab" id="tab-checksum" aria-controls="panel-checksum" aria-selected="false" tabindex="-1">Checksum</button>
   <button role="tab" id="tab-encode" aria-controls="panel-encode" aria-selected="false" tabindex="-1">Encode</button>
   <button role="tab" id="tab-jwt" aria-controls="panel-jwt" aria-selected="false" tabindex="-1">JWT</button>
   <button role="tab" id="tab-time" aria-controls="panel-time" aria-selected="false" tabindex="-1">Time</button>
+  <button role="tab" id="tab-number" aria-controls="panel-number" aria-selected="false" tabindex="-1">Numbers</button>
 </div>
 
 <div id="panel-uuid" role="tabpanel" aria-labelledby="tab-uuid">
@@ -27,6 +29,27 @@
 <div class="method-grid"><div><h3>v4 · random</h3><p>122 random bits from the browser's cryptographic generator. The default choice when you just need a unique ID.</p><pre>xxxxxxxx-xxxx-<b>4</b>xxx-<b>y</b>xxx-xxxxxxxxxxxx</pre></div>
 <div><h3>v7 · time-ordered</h3><p>The first 48 bits are the Unix time in milliseconds, so IDs sort by creation time. Good for database keys. IDs made in the same millisecond still come out in order.</p><pre>tttttttt-tttt-<b>7</b>xxx-<b>y</b>xxx-xxxxxxxxxxxx</pre></div></div>
 <p><code>4</code> or <code>7</code> marks the version; <code>y</code> is 8, 9, a or b (the RFC 9562 variant). Up to 100,000 per batch.</p></section>
+</div>
+
+<div id="panel-key" role="tabpanel" aria-labelledby="tab-key" hidden>
+<div class="workspace"><section><div class="eyebrow">01 / CONFIGURATION</div><h2>Generate secrets</h2>
+<div class="tabs small seg" role="radiogroup" aria-label="Kind"><label><input type="radio" name="kind" value="password" checked> Password</label><label><input type="radio" name="kind" value="passphrase"> Passphrase</label><label><input type="radio" name="kind" value="key"> API key</label></div>
+<div id="opt-password"><label for="pwLen">Length: <output id="pwLenOut">20</output></label><input id="pwLen" type="range" min="8" max="128" value="20">
+<div class="checks"><label><input id="pwLower" type="checkbox" checked> a–z</label><label><input id="pwUpper" type="checkbox" checked> A–Z</label><label><input id="pwDigits" type="checkbox" checked> 0–9</label><label><input id="pwSymbols" type="checkbox" checked> Symbols !#$%…</label><label><input id="pwAmb" type="checkbox"> Avoid look-alikes (I l 1 O 0 o)</label></div></div>
+<div id="opt-passphrase" hidden><label for="ppWords">Words: <output id="ppWordsOut">6</output></label><input id="ppWords" type="range" min="3" max="12" value="6">
+<div class="fields"><div><label for="ppSep">Separator</label><select id="ppSep"><option value="-">Hyphen  -</option><option value=" ">Space</option><option value=".">Dot  .</option><option value="_">Underscore  _</option><option value="">None</option></select></div><div></div></div>
+<div class="checks"><label><input id="ppCap" type="checkbox" checked> Capitalize</label><label><input id="ppNum" type="checkbox" checked> Add a digit</label></div></div>
+<div id="opt-key" hidden><div class="fields"><div><label for="kFormat">Format</label><select id="kFormat"><option value="base64url">Base64URL</option><option value="hex">Hex</option><option value="alnum">Letters and digits</option></select></div>
+<div><label for="kBytes">Strength</label><select id="kBytes"><option value="16">128-bit</option><option value="24">192-bit</option><option value="32" selected>256-bit</option><option value="64">512-bit</option></select></div></div>
+<label for="kPrefix">Prefix (optional)</label><input id="kPrefix" spellcheck="false" placeholder="e.g. sk_live_" maxlength="24"></div>
+<label for="kCount">How many</label><input id="kCount" type="number" min="1" max="50" value="5">
+<button id="kGen">Generate</button>
+<p class="note">Generated in your browser from its cryptographic random source. Nothing is stored, logged or sent. Close the tab when you're done.</p></section>
+<section><div class="eyebrow">02 / OUTPUT</div><h2>Results</h2><small id="kSummary"></small><div id="kMeter" class="meter" aria-hidden="true"><span></span></div><div id="kOut" class="rows"></div></section></div>
+<section class="docs"><div class="eyebrow">03 / REFERENCE</div><h2>How strong is strong enough?</h2>
+<p>Strength is measured in <strong>bits of entropy</strong>: how many guesses an attacker would need. Each extra bit doubles the work. The number here is calculated from how the secret was generated, not guessed from how it looks.</p>
+<div class="method-grid"><div><h3>Rough guide</h3><p>Under 50 bits: weak. 50–71: fair, fine where guesses are rate-limited. 72–99: strong. 100+: very strong. Crack times assume a fast offline attack of 10 billion guesses per second.</p></div>
+<div><h3>Passphrases</h3><p>Words are drawn from a list of 4,096 common English words, so each word adds exactly 12 bits. Six words gives 72 bits and is far easier to type than a random 12-character password of similar strength.</p></div></div></section>
 </div>
 
 <div id="panel-checksum" role="tabpanel" aria-labelledby="tab-checksum" hidden>
@@ -95,6 +118,17 @@
 <section class="docs"><div class="eyebrow">05 / REFERENCE</div><h2>Reading timestamps</h2>
 <p>Unix time counts from 1 January 1970 UTC. With Auto, the unit is guessed from the number of digits: up to 11 digits is seconds, 12–14 milliseconds, 15–17 microseconds, 18 or more nanoseconds. Pick a unit to override the guess.</p>
 <p>ISO dates without a zone (like <code>2026-11-30 14:05</code>) are read as your local time; date-only values (like <code>2026-11-30</code>) as midnight UTC. Version 7 and version 1 UUIDs contain their creation time; other versions do not.</p></section>
+</div>
+
+<div id="panel-number" role="tabpanel" aria-labelledby="tab-number" hidden>
+<div class="workspace"><section><div class="eyebrow">01 / INPUT</div><h2>Convert a number</h2>
+<div class="fields"><div><label for="nIn">Number</label><input id="nIn" spellcheck="false" placeholder="255 · 0xff · 0b1111_1111 · 0o377"></div>
+<div><label for="nRadix">Read as</label><select id="nRadix"><option value="auto">Auto</option><option value="10">Decimal</option><option value="16">Hex</option><option value="2">Binary</option><option value="8">Octal</option></select></div></div>
+<p id="nStatus" role="status"></p></section>
+<section><div class="eyebrow">02 / RESULT</div><h2>Same value</h2><small id="nHow">No input yet.</small><div id="nOut" class="rows"></div></section></div>
+<section class="docs"><div class="eyebrow">03 / REFERENCE</div><h2>Reading the input</h2>
+<p>Auto reads <code>0x</code> as hex, <code>0b</code> as binary and <code>0o</code> as octal. Plain digits are decimal unless they contain a–f, which makes them hex. Choose a base to override. Spaces, commas and underscores are ignored, and there is no size limit.</p>
+<p>The byte size treats the value as a count of bytes and shows both decimal units (1 MB = 1,000,000 bytes, used by drives and networks) and binary units (1 MiB = 1,048,576 bytes, used by memory and most operating systems).</p></section>
 </div>
 
 <footer><small>Runs locally in your browser. No data is sent to a server. Works offline after your first visit, and can be installed as an app.</small><small>© 2026 HueyVentures</small></footer></main>

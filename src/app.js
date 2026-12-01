@@ -261,3 +261,44 @@ function runDur() {
   if (!$('durB').value) st.textContent = 'No end given, so measuring to now.';
 }
 $('durA').addEventListener('input', runDur); $('durB').addEventListener('input', runDur);
+
+/* ---------- keys ---------- */
+const kind = () => document.querySelector('input[name=kind]:checked').value;
+const keyOpts = () => ({
+  password: { length: +$('pwLen').value, lower: $('pwLower').checked, upper: $('pwUpper').checked, digits: $('pwDigits').checked, symbols: $('pwSymbols').checked, noAmbiguous: $('pwAmb').checked },
+  passphrase: { words: +$('ppWords').value, separator: $('ppSep').value, capitalize: $('ppCap').checked, number: $('ppNum').checked },
+  key: { bytes: +$('kBytes').value, format: $('kFormat').value, prefix: $('kPrefix').value.trim() },
+})[kind()];
+function runKeys() {
+  const k = kind(), o = keyOpts(), n = Number($('kCount').value);
+  for (const x of ['password', 'passphrase', 'key']) $('opt-' + x).hidden = x !== k;
+  $('kOut').textContent = '';
+  if (!Number.isInteger(n) || n < 1 || n > 50) { $('kSummary').textContent = 'Enter how many, from 1 to 50.'; return; }
+  let list;
+  try { list = Array.from({ length: n }, () => (k === 'password' ? genPassword(o) : k === 'passphrase' ? genPassphrase(o, WORDS) : genKey(o))); }
+  catch (e) { $('kSummary').textContent = e.message; $('kMeter').style.setProperty('--w', '0%'); return; }
+  const bits = entropyBits(k, o, WORDS.length), label = strength(bits);
+  $('kSummary').textContent = `${label} · ${Math.round(bits)} bits each · average time to crack: ${crackTime(bits)}`;
+  $('kMeter').style.setProperty('--w', Math.min(100, (bits / 128) * 100) + '%');
+  $('kMeter').dataset.level = label.toLowerCase().replace(' ', '-');
+  rows($('kOut'), list.map((v, i) => [String(i + 1).padStart(2, '0'), v, 'copy']));
+}
+$('pwLen').oninput = () => { $('pwLenOut').textContent = $('pwLen').value; runKeys(); };
+$('ppWords').oninput = () => { $('ppWordsOut').textContent = $('ppWords').value; runKeys(); };
+for (const id of ['pwLower', 'pwUpper', 'pwDigits', 'pwSymbols', 'pwAmb', 'ppSep', 'ppCap', 'ppNum', 'kFormat', 'kBytes', 'kCount']) $(id).addEventListener('change', runKeys);
+$('kPrefix').addEventListener('input', runKeys);
+for (const r of document.querySelectorAll('input[name=kind]')) r.onchange = runKeys;
+$('kGen').onclick = runKeys;
+runKeys();
+
+/* ---------- numbers ---------- */
+function runNumber() {
+  const st = $('nStatus'); st.textContent = ''; st.className = ''; $('nOut').textContent = '';
+  if (!$('nIn').value.trim()) { $('nHow').textContent = 'No input yet.'; return; }
+  let r; try { r = parseNumber($('nIn').value, $('nRadix').value); } catch (e) { st.textContent = e.message; st.className = 'bad'; $('nHow').textContent = ''; return; }
+  const v = numberViews(r.value), size = formatBytes(r.value);
+  $('nHow').textContent = 'Read as ' + r.how;
+  rows($('nOut'), [['Decimal', v.decimal, 'copy'], ['Hex', v.hex, 'copy'], ['Binary', v.binary, 'copy'], ['Octal', v.octal, 'copy'], ['Size', v.bits], ...(v.twos ? [['Signed', v.twos]] : []), ...(size ? [['As bytes', size]] : [])]);
+  for (const b of $('nOut').querySelectorAll('button')) { const code = b.previousSibling; b.onclick = () => copyText(code.textContent.replace(/^(-?)0[xbo]/, '$1').replace(/[ ,]/g, ''), b, 'Copy'); }
+}
+$('nIn').addEventListener('input', runNumber); $('nRadix').onchange = runNumber;
