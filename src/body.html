@@ -1,0 +1,100 @@
+<nav><a class="_wordmark_h62l2_17" href="https://www.hueyventures.org/"><img class="_logo_h62l2_29" src="__LOGO__" alt="">HueyVentures</a><small>Utility / Hash Studio</small></nav>
+<main>
+<div class="hero"><div class="eyebrow">HUEYVENTURES / UTILITIES</div><h1>Hash Studio</h1><p>Generate UUIDs, checksum files, encode and decode text, read JWTs and convert timestamps. Everything runs in your browser; nothing is uploaded.</p></div>
+
+<div class="tabs" role="tablist" aria-label="Tools">
+  <button role="tab" id="tab-uuid" aria-controls="panel-uuid" aria-selected="true">UUID generator</button>
+  <button role="tab" id="tab-checksum" aria-controls="panel-checksum" aria-selected="false" tabindex="-1">Checksum</button>
+  <button role="tab" id="tab-encode" aria-controls="panel-encode" aria-selected="false" tabindex="-1">Encode</button>
+  <button role="tab" id="tab-jwt" aria-controls="panel-jwt" aria-selected="false" tabindex="-1">JWT</button>
+  <button role="tab" id="tab-time" aria-controls="panel-time" aria-selected="false" tabindex="-1">Time</button>
+</div>
+
+<div id="panel-uuid" role="tabpanel" aria-labelledby="tab-uuid">
+<div class="workspace"><section><div class="eyebrow">01 / CONFIGURATION</div><h2>Generate UUIDs</h2>
+<div class="fields"><div><label for="version">Version</label><select id="version"><option value="4">v4 · random</option><option value="7">v7 · time-ordered</option></select></div>
+<div><label for="count">Quantity</label><input id="count" type="number" min="1" max="100000" value="10"></div></div>
+<div class="checks">
+<label><input id="upper" type="checkbox"> Uppercase</label>
+<label><input id="hyphens" type="checkbox" checked> Hyphens</label>
+<label><input id="braces" type="checkbox"> Braces { }</label>
+<label><input id="header" type="checkbox"> CSV header</label>
+</div>
+<button id="generate">Generate UUIDs</button><button class="secondary" id="copy" disabled>Copy</button><button class="secondary" id="download" disabled>Download CSV</button>
+<p id="status" role="status"></p></section>
+<section><div class="eyebrow">02 / OUTPUT</div><h2>Preview</h2><small id="summary"></small><pre id="preview"></pre></section></div>
+<section class="docs"><div class="eyebrow">03 / REFERENCE</div><h2>Which version?</h2>
+<div class="method-grid"><div><h3>v4 · random</h3><p>122 random bits from the browser's cryptographic generator. The default choice when you just need a unique ID.</p><pre>xxxxxxxx-xxxx-<b>4</b>xxx-<b>y</b>xxx-xxxxxxxxxxxx</pre></div>
+<div><h3>v7 · time-ordered</h3><p>The first 48 bits are the Unix time in milliseconds, so IDs sort by creation time. Good for database keys. IDs made in the same millisecond still come out in order.</p><pre>tttttttt-tttt-<b>7</b>xxx-<b>y</b>xxx-xxxxxxxxxxxx</pre></div></div>
+<p><code>4</code> or <code>7</code> marks the version; <code>y</code> is 8, 9, a or b (the RFC 9562 variant). Up to 100,000 per batch.</p></section>
+</div>
+
+<div id="panel-checksum" role="tabpanel" aria-labelledby="tab-checksum" hidden>
+<div class="workspace"><section><div class="eyebrow">01 / INPUT</div><h2>File or text</h2>
+<div class="tabs small" role="radiogroup" aria-label="Input type">
+  <label><input type="radio" name="mode" value="file" checked> File</label>
+  <label><input type="radio" name="mode" value="text"> Text</label>
+</div>
+<div id="fileBox"><label class="drop" id="drop" for="file"><input id="file" type="file"><span id="dropText">Drop a file here, or click to choose</span></label></div>
+<div id="textBox" hidden><label for="text">Text (hashed as UTF-8)</label><textarea id="text" rows="6" spellcheck="false"></textarea></div>
+<label for="expected">Expected hash (optional)</label><input id="expected" spellcheck="false" placeholder="Paste a hash to check it">
+<p id="verify" role="status"></p>
+<p id="hstatus" role="status"></p></section>
+<section><div class="eyebrow">02 / RESULT</div><h2>Hashes</h2><small id="hsummary">No input yet.</small>
+<div id="results"></div></section></div>
+<section class="docs"><div class="eyebrow">03 / REFERENCE</div><h2>About checksums</h2>
+<p>A checksum is a fingerprint of a file. If even one byte changes, the hash changes completely. Compare the hash you compute with the one the publisher lists to confirm a download wasn't corrupted or altered.</p>
+<p><strong>MD5 and SHA-1</strong> are fine for spotting accidental corruption but are broken for security: someone can deliberately make two different files with the same hash. Use <strong>SHA-256</strong> or <strong>SHA-512</strong> when tampering matters.</p>
+<p>Files are read in your browser and never uploaded. SHA hashes are limited to files up to 1 GB; MD5 works on files of any size.</p></section>
+</div>
+
+<div id="panel-encode" role="tabpanel" aria-labelledby="tab-encode" hidden>
+<div class="workspace"><section><div class="eyebrow">01 / INPUT</div><h2>Encode or decode</h2>
+<div class="fields"><div><label for="codec">Format</label><select id="codec"><option value="base64">Base64</option><option value="base64url">Base64URL</option><option value="url">URL (percent) encoding</option><option value="hex">Hex</option><option value="html">HTML entities</option></select></div>
+<div><label>Direction</label><div class="tabs small seg" role="radiogroup" aria-label="Direction"><label><input type="radio" name="dir" value="enc" checked> Encode</label><label><input type="radio" name="dir" value="dec"> Decode</label></div></div></div>
+<label for="encIn">Input</label><textarea id="encIn" rows="8" spellcheck="false"></textarea>
+<button class="secondary" id="encSwap">Swap ⇄</button><button class="secondary" id="encClear">Clear</button>
+<p id="encStatus" role="status"></p></section>
+<section><div class="eyebrow">02 / OUTPUT</div><h2>Result</h2><small id="encSummary"></small>
+<textarea id="encOut" rows="8" readonly spellcheck="false" aria-label="Output"></textarea>
+<button class="secondary" id="encCopy" disabled>Copy result</button></section></div>
+<section class="docs"><div class="eyebrow">03 / REFERENCE</div><h2>Formats</h2>
+<div class="method-grid"><div><h3>Base64 / Base64URL</h3><p>Turns any bytes into plain letters and digits, often seen in email attachments, API payloads and tokens. Base64URL swaps <code>+ /</code> for <code>- _</code> and drops the <code>=</code> padding so it is safe in URLs. Decoding accepts either.</p></div>
+<div><h3>URL encoding</h3><p>Replaces characters that are unsafe in a URL with <code>%</code> and two hex digits, such as a space becoming <code>%20</code>.</p></div>
+<div><h3>Hex</h3><p>Shows each byte as two hex digits. Decoding ignores spaces, colons and <code>0x</code> prefixes.</p></div>
+<div><h3>HTML entities</h3><p>Escapes <code>&amp; &lt; &gt; " '</code> so text displays literally in a web page. Decoding also reads numeric entities like <code>&amp;#169;</code>.</p></div></div>
+<p>Text is converted as UTF-8. If decoded bytes are not readable text, they are shown as hex instead.</p></section>
+</div>
+
+<div id="panel-jwt" role="tabpanel" aria-labelledby="tab-jwt" hidden>
+<div class="workspace"><section><div class="eyebrow">01 / TOKEN</div><h2>Decode a JWT</h2>
+<label for="jwtIn">Token</label><textarea id="jwtIn" rows="9" spellcheck="false" placeholder="eyJhbGciOi…  (a leading 'Bearer ' is ignored)"></textarea>
+<p id="jwtStatus" role="status"></p>
+<p class="note">Decoded only. The signature is <strong>not</strong> checked, so anyone could have written these claims. Tokens are often live credentials: this page never stores or sends them.</p></section>
+<section><div class="eyebrow">02 / CONTENTS</div><h2>Claims</h2><small id="jwtSummary">No token yet.</small>
+<div id="jwtTimes"></div>
+<h3>Header</h3><pre id="jwtHeader"></pre><h3>Payload</h3><pre id="jwtPayload"></pre></section></div>
+<section class="docs"><div class="eyebrow">03 / REFERENCE</div><h2>What a JWT contains</h2>
+<p>A JSON Web Token is three Base64URL parts joined by dots: a <strong>header</strong> (how it was signed), a <strong>payload</strong> (the claims), and a <strong>signature</strong>. The first two are only encoded, not encrypted, so anyone holding the token can read them.</p>
+<p>Common claims: <code>iss</code> issuer, <code>sub</code> subject (usually the user), <code>aud</code> audience, <code>exp</code> expiry, <code>nbf</code> not valid before, <code>iat</code> issued at. Times are Unix seconds and are shown here as dates.</p></section>
+</div>
+
+<div id="panel-time" role="tabpanel" aria-labelledby="tab-time" hidden>
+<div class="workspace"><section><div class="eyebrow">01 / INPUT</div><h2>Convert a time</h2>
+<div class="fields"><div><label for="timeIn">Timestamp, date or UUID</label><input id="timeIn" spellcheck="false" placeholder="1764511500 · 2026-11-30T14:05:00Z · a v7 UUID"></div>
+<div><label for="timeUnit">Number unit</label><select id="timeUnit"><option value="auto">Auto</option><option value="s">Seconds</option><option value="ms">Milliseconds</option><option value="us">Microseconds</option><option value="ns">Nanoseconds</option></select></div></div>
+<button class="secondary" id="timeNow">Now</button>
+<label for="zone">Also show in time zone</label><select id="zone"></select>
+<p id="timeStatus" role="status"></p></section>
+<section><div class="eyebrow">02 / RESULT</div><h2>Same moment</h2><small id="timeHow">No input yet.</small><div id="timeOut" class="rows"></div></section></div>
+<div class="workspace"><section><div class="eyebrow">03 / DURATION</div><h2>Time between</h2>
+<label for="durA">From</label><input id="durA" spellcheck="false" placeholder="Any format above">
+<label for="durB">To</label><input id="durB" spellcheck="false" placeholder="Any format above, or now">
+<p id="durStatus" role="status"></p></section>
+<section><div class="eyebrow">04 / DIFFERENCE</div><h2>Elapsed</h2><div id="durOut" class="rows"></div></section></div>
+<section class="docs"><div class="eyebrow">05 / REFERENCE</div><h2>Reading timestamps</h2>
+<p>Unix time counts from 1 January 1970 UTC. With Auto, the unit is guessed from the number of digits: up to 11 digits is seconds, 12–14 milliseconds, 15–17 microseconds, 18 or more nanoseconds. Pick a unit to override the guess.</p>
+<p>ISO dates without a zone (like <code>2026-11-30 14:05</code>) are read as your local time; date-only values (like <code>2026-11-30</code>) as midnight UTC. Version 7 and version 1 UUIDs contain their creation time; other versions do not.</p></section>
+</div>
+
+<footer><small>Runs locally in your browser. No data is sent to a server.</small><small>© 2026 HueyVentures</small></footer></main>
